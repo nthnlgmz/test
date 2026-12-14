@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { SECTIONS, KEYS, make, shuffled, answerText } from "./questions";
 import s from "./quiz.module.css";
-
+ 
 const COUNTS = [10, 20, 30, 50];
 const PAGE = "/projects/exam-practice-trainer";
 const LETTERS = "ABCD";
