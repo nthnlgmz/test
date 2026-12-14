@@ -2,8 +2,8 @@
 import { useEffect, useRef, useState } from "react";
 import { SECTIONS, KEYS, make, shuffled, answerText } from "./questions";
 import s from "./quiz.module.css";
- 
-const COUNTS = [10, 20, 30, 50];
+
+const COUNTS = [10, 20, 30, 50, 100];
 const PAGE = "/projects/exam-practice-trainer";
 const LETTERS = "ABCD";
 
@@ -183,8 +183,9 @@ export default function Quiz() {
       )}
 
       {open && z && (
-        <div className={s.overlay}>
-          <div className={s.modal} role="dialog" aria-modal="true" aria-label="Quiz" tabIndex={-1} ref={modalRef} onKeyDown={onKey}>
+        <div className={s.overlay} onContextMenu={(e) => e.preventDefault()}>
+          <div className={s.modal} role="dialog" aria-modal="true" aria-label="Quiz" tabIndex={-1} ref={modalRef} onKeyDown={onKey}
+            onClick={(e) => { if (e.target.closest("button") && cur?.kind === "mc") modalRef.current?.focus(); }}>
             <div className={s.mh}>
               <div className={s.stats}>
                 <span className={s.pill} aria-label={`${z.answered} of ${z.total} answered`}>{z.answered} / {z.total}</span>
@@ -270,4 +271,5 @@ export default function Quiz() {
       )}
     </>
   );
-}
+             }
+             
