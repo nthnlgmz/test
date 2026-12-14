@@ -9,7 +9,9 @@ export const SECTIONS = {
 };
 export const KEYS = Object.keys(SECTIONS);
 
-const R = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
+// Uses the browser's crypto source when there is one, otherwise Math.random.
+const rnd = () => (globalThis.crypto?.getRandomValues ? globalThis.crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296 : Math.random());
+const R = (a, b) => Math.floor(rnd() * (b - a + 1)) + a;
 const pick = (a) => a[R(0, a.length - 1)];
 export const shuffled = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = R(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
@@ -38,23 +40,36 @@ const typed = (s, ask, prompt, ans, ex, extra = {}) => ({ id: ++uid, s, kind: "i
 
 const GEN = {
   math() {
-    const t = R(0, 2);
-    if (t === 0) {
-      let a, b, c, d, e, f, s1, s2, v;
+    const t = R(0, 5);
+    if (t <= 3) {
+      // Random expression: 2-4 terms joined by random + or -, each term a random chain of numbers with x or / (exact division).
+      let txt, v;
       do {
-        [a, b, c, d] = [0, 0, 0, 0].map(() => R(1, 9) * 10);
-        s1 = pick([1, -1]); s2 = pick([1, -1]); e = R(2, 9); f = R(2, 9) * 10;
-        v = a + b + s1 * c + s2 * d + e * f;
-      } while (v <= 0);
-      const sg = (x) => (x > 0 ? "+" : "-");
-      return typed("math", "Solve it.", `${a} + ${b} ${sg(s1)} ${c} ${sg(s2)} ${d} + ${e} × ${f} = ?`, [v], "Multiply first, then add and subtract from left to right.");
+        const nTerms = R(2, 4), parts = []; v = 0; let evalSteps = [];
+        for (let i = 0; i < nTerms; i++) {
+          let val = R(2, i === 0 ? 99 : 60), str = String(val);
+          if (R(0, 9) < 6) {                       // make this term a x / / chain
+            val = R(2, 20); str = String(val);
+            for (let c = R(0, 3) === 0 ? 2 : 1; c > 0; c--) {
+              const divs = [2, 3, 4, 5, 6, 7, 8, 9, 10, 12].filter((d) => val % d === 0 && d < val);
+              if (divs.length && R(0, 2) === 0) { const d = pick(divs); val /= d; str += ` ÷ ${d}`; }
+              else { const m = R(2, val > 30 ? 5 : 12); val *= m; str += ` × ${m}`; }
+            }
+          }
+          const sign = i === 0 ? 1 : pick([1, -1]);
+          v += sign * val;
+          parts.push(i === 0 ? str : `${sign > 0 ? "+" : "-"} ${str}`);
+        }
+        txt = parts.join(" ");
+      } while (v < 1 || v > 1500 || !/[×÷]/.test(txt) === (R(0, 9) < 7));
+      return typed("math", "Solve it.", `${txt} = ?`, [v], "Do × and ÷ first, then + and − from left to right.");
     }
-    if (t === 1) {
-      const n = R(11, 39), m = pick([99, 98, 101, 999]);
+    if (t === 4) {
+      const n = R(11, 49), m = pick([99, 98, 101, 999]);
       const how = m === 101 ? `${n} × (100 + 1) = ${n * 100} + ${n}` : m === 999 ? `${n} × (1000 − 1) = ${n * 1000} − ${n}` : `${n} × (100 − ${100 - m}) = ${n * 100} − ${n * (100 - m)}`;
       return typed("math", "Solve it.", `${n} × ${m} = ?`, [n * m], `Shortcut: ${how} = ${n * m}.`);
     }
-    const a = R(21, 69), b = R(21, 69), sub = R(0, 1) === 1 && a > b;
+    const a = R(21, 99), b = R(21, 99), sub = R(0, 1) === 1 && a > b;
     return typed("math", "Solve it.", `${a} ${sub ? "-" : "+"} ${b} = ?`, [sub ? a - b : a + b], "Do the tens first, then the ones.");
   },
   numrev() {
@@ -92,3 +107,4 @@ const GEN = {
 
 export const make = (k, short) => GEN[k](short);
 export const answerText = (q) => (q.kind === "mc" ? q.ans : q.ans.join(", "));
+                                                                                                          
